@@ -1,0 +1,23 @@
+# Ignore uncompressed CSV files
+postings/postings.csv
+
+# Do NOT ignore the compressed file - it's tracked with Git LFS
+# postings/postings.csv.gz is managed by Git LFS (see .gitattributes)
+
+# Ignore 7z archives and parts
+postings_extracted/
+postings_full.7z
+*.7z
+*.7z.00*
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore backup files
+*.bak
