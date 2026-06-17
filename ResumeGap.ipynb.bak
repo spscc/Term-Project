@@ -1,0 +1,431 @@
+{
+ "cells": [
+  {
+   "cell_type": "markdown",
+   "id": "3d1d42e9",
+   "metadata": {},
+   "source": [
+    "# CS450 NLP Project: ResumeGap\n",
+    "\n",
+    "## Project Goal\n",
+    "\n",
+    "Build an NLP system that learns how important skills, qualifications, certifications, experience, and keywords are from real job posting data. The system will then estimate the impact of missing skills and use those learned patterns to identify, score, and explain gaps between a candidate's resume and a target job posting.\n",
+    "\n",
+    "## Objectives\n",
+    "\n",
+    "- Load and explore resume and job posting datasets\n",
+    "- Extract skills, qualifications, certifications, and keywords from text\n",
+    "- Convert text into machine learning features\n",
+    "- Train models to learn which resume features are most valuable for different jobs\n",
+    "- Estimate the penalty of missing skills and qualifications\n",
+    "- Compare multiple machine learning models\n",
+    "- Evaluate model performance and prediction quality\n",
+    "- Explain which features most influence model decisions\n",
+    "- Generate resume-to-job gap scores, explanations, and recommendations"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "118c2990",
+   "metadata": {},
+   "source": [
+    "# Project Setup\n",
+    "Importing pandas for organizing data, train_test_split for dividing data, and TfidfVectorizer for converting text to numbers to have the tools needed."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "77f4c8f3",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### SETUP IMPORTS ###\n",
+    "\n",
+    "# Import pandas library as pd | used to load and work with table data called DataFrames\n",
+    "import pandas as pd\n",
+    "\n",
+    "# Import train_test_split function from sklearn.model_selection | used to create training and testing datasets | returns 4 datasets\n",
+    "from sklearn.model_selection import train_test_split\n",
+    "\n",
+    "# Import TfidfVectorizer class from sklearn.feature_extraction.text | used to convert text into weighted number values | returns vectorizer object\n",
+    "from sklearn.feature_extraction.text import TfidfVectorizer"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "bed843db",
+   "metadata": {},
+   "source": [
+    "# Data Loading\n",
+    "Loading four data files containing job postings, skill mappings, skill names, and resumes into tables to work with them easily."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "7565266e",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### LOAD JOB POSTING DATA ###\n",
+    "\n",
+    "# TODO: Read job posting file into a table with rows and columns | Store resulting table in variable df_postings\n",
+    "# Using read_csv() from pandas (pd) open the file 'postings.csv' (containing job posting data)\n",
+    "\n",
+    "# TODO: Read job skill file into a table that links jobs to skills | Store resulting table in variable df_job_skills\n",
+    "# Using read_csv() from pandas (pd) open the file 'jobs/job_skills.csv' (maps job_id to skill codes)\n",
+    "\n",
+    "# TODO: Read skill reference file that translates skill codes to names | Store resulting table in variable df_skills_map\n",
+    "# Using read_csv() from pandas (pd) open the file 'mappings/skills.csv' (contains meaning of each skill code)\n",
+    "\n",
+    "### LOAD RESUME DATA ###\n",
+    "\n",
+    "# TODO: Read resume file into a table with all candidate information | Store resulting table in variable df_resumes\n",
+    "# Using read_json() from pandas (pd) open the file 'resumes.jsonl' with lines=True parameter (one resume per line)\n",
+    "\n",
+    "# TODO: Check how many job postings and columns exist in the data | Store result as tuple (rows, columns) in variable shape_postings\n",
+    "# Using .shape property on df_postings get row and column counts\n",
+    "\n",
+    "# TODO: Check how many job-skill associations were loaded | Store result as tuple in variable shape_job_skills\n",
+    "# Using .shape property on df_job_skills get row and column counts\n",
+    "\n",
+    "# TODO: Check how many resumes and fields are in the dataset | Store result as tuple in variable shape_resumes\n",
+    "# Using .shape property on df_resumes get row and column counts"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "6c64e8e8",
+   "metadata": {},
+   "source": [
+    "# Data Exploration\n",
+    "Examining the data structure, checking for missing values, and counting skill occurrences to understand the data."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "97c69445",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### EXPLORE JOB POSTING DATA ###\n",
+    "\n",
+    "# TODO: View first few rows of job posting data to verify structure | Store preview in variable preview_postings\n",
+    "# Using .head() method on df_postings display the rows\n",
+    "\n",
+    "# TODO: See all available column names in job posting table | Store result in variable columns_postings\n",
+    "# Using .columns property on df_postings get list of fields\n",
+    "\n",
+    "# TODO: Count missing values in job descriptions | Store count as integer in variable missing_descriptions\n",
+    "# Using .isnull().sum() on the 'description' column from df_postings count blanks\n",
+    "\n",
+    "### EXPLORE SKILL DATA ###\n",
+    "\n",
+    "# TODO: View first few rows of skill mapping data to verify structure | Store preview in variable preview_job_skills\n",
+    "# Using .head() method on df_job_skills display the rows\n",
+    "\n",
+    "# TODO: Count how often each skill appears in the dataset | Store counts as Series ([skill, count], ...) in variable skill_distribution\n",
+    "# Using .value_counts() on 'skill_abr' column from df_job_skills count occurrences\n",
+    "\n",
+    "### EXPLORE RESUME DATA ###\n",
+    "\n",
+    "# TODO: View first few rows of resume data to verify fields and content | Store preview in variable preview_resumes\n",
+    "# Using .head() method on df_resumes display the rows\n",
+    "\n",
+    "# TODO: Count how many resumes belong to each job category | Store counts as Series in variable category_distribution\n",
+    "# Using .value_counts() on 'Category' column from df_resumes count by category"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "9fd9d90e",
+   "metadata": {},
+   "source": [
+    "# Feature Engineering\n",
+    "Merging job data with skills, then extracting job descriptions as input and skills as output so the model has complete examples."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "149bcb10",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### MERGE DATA FOR TRAINING ###\n",
+    "\n",
+    "# TODO: Combine job descriptions with their skill labels | Store merged table in variable merged_data\n",
+    "# Using .merge() from pandas (pd) join df_postings with df_job_skills on 'job_id' column\n",
+    "\n",
+    "# TODO: Add full skill names to the merged data | Store updated table in variable merged_data\n",
+    "# Using .merge() from pandas (pd) join merged_data with df_skills_map on 'skill_abr' column\n",
+    "\n",
+    "### SELECT MODEL INPUTS AND TARGET ###\n",
+    "\n",
+    "# TODO: Extract job descriptions as model input features | Store column as Series ([text, ...]) in variable X\n",
+    "# Using bracket notation extract 'description' column from merged_data\n",
+    "\n",
+    "# TODO: Extract skill names as what the model should predict | Store column as Series in variable y\n",
+    "# Using bracket notation extract 'skill_name' column from merged_data\n",
+    "\n",
+    "# TODO: Remove duplicate job-skill pairs that could bias the model | Store deduplicated data in variable merged_data\n",
+    "# Using .drop_duplicates() on merged_data and reset indices if needed"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "660d1346",
+   "metadata": {},
+   "source": [
+    "# Train Test Split\n",
+    "Dividing data into 80% training and 20% testing portions to evaluate if the model really learned."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "910e4f65",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### SPLIT DATASETS ###\n",
+    "\n",
+    "# TODO: Split data into training and testing portions | Store 4 resulting sets as arrays ([...], [...], [...], [...]) in variables X_train, X_test, y_train, y_test\n",
+    "# Using train_test_split() from sklearn.model_selection on X and y with test_size parameter (like 0.2 or 0.25)\n",
+    "\n",
+    "# TODO: Verify size of training data | Store result as tuple in variable train_size\n",
+    "# Using .shape property on X_train get row and column counts\n",
+    "\n",
+    "# TODO: Verify size of testing data | Store result as tuple in variable test_size\n",
+    "# Using .shape property on X_test get row and column counts"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "91b3e0f2",
+   "metadata": {},
+   "source": [
+    "# Text Feature Conversion\n",
+    "Converting job descriptions into word importance numbers the model can actually process."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "a34f5be6",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### CREATE TEXT FEATURES ###\n",
+    "\n",
+    "# TODO: Prepare settings for converting words into importance numbers | Store vectorizer object in variable vectorizer\n",
+    "# Using TfidfVectorizer from sklearn.feature_extraction.text create object\n",
+    "\n",
+    "# TODO: Learn which words and phrases matter most from training job descriptions | Update vectorizer with learned vocabulary\n",
+    "# Using .fit() method on X_train with vectorizer train the converter\n",
+    "\n",
+    "# TODO: Convert training job descriptions into word importance numbers | Store transformed text as sparse matrix (high-dimensional, mostly zeros) in variable X_train_vec\n",
+    "# Using .transform() method on X_train with vectorizer convert text\n",
+    "\n",
+    "# TODO: Convert testing job descriptions using the same word importance | Store transformed text as sparse matrix in variable X_test_vec\n",
+    "# Using .transform() method on X_test with vectorizer convert text\n",
+    "\n",
+    "# TODO: Check how many words were extracted and how many examples exist | Store result as tuple in variable feature_shape\n",
+    "# Using .shape property on X_train_vec get feature and example counts"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "f87935b3",
+   "metadata": {},
+   "source": [
+    "# Skill Importance Model\n",
+    "Training the first machine learning model on job descriptions to predict skills to establish a baseline approach."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "a3121f72",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### TRAIN FIRST MODEL ###\n",
+    "\n",
+    "# TODO: Get a baseline machine learning algorithm | Make the model class available for use\n",
+    "# Using import statement from sklearn get a classification model (like LogisticRegression, RandomForestClassifier, or MultinomialNB)\n",
+    "\n",
+    "# TODO: Prepare the first model for training | Store model instance in variable model_1\n",
+    "# Using the imported classification class create model object\n",
+    "\n",
+    "# TODO: Train the first model on job descriptions and their skills | Update model_1 with learned patterns\n",
+    "# Using .fit() method on model_1 with X_train_vec and y_train train the model\n",
+    "\n",
+    "# TODO: Apply the first model to unseen job descriptions | Store predictions as array ([...]) in variable y_pred_1\n",
+    "# Using .predict() method on X_test_vec with model_1 generate predictions"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "064800f5",
+   "metadata": {},
+   "source": [
+    "# Model Comparison\n",
+    "Training a second model with a different algorithm to compare which strategy works better."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "187f39e4",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### TRAIN SECOND MODEL ###\n",
+    "\n",
+    "# TODO: Get a different machine learning algorithm for comparison | Make the model class available for use\n",
+    "# Using import statement from sklearn get a different classification model (like RandomForestClassifier, SVC, or GradientBoostingClassifier)\n",
+    "\n",
+    "# TODO: Prepare the second model for training | Store model instance in variable model_2\n",
+    "# Using the second imported classification class create model object\n",
+    "\n",
+    "# TODO: Train the second model on same job descriptions and skills | Update model_2 with learned patterns\n",
+    "# Using .fit() method on model_2 with X_train_vec and y_train train the model\n",
+    "\n",
+    "# TODO: Apply the second model to unseen job descriptions | Store predictions as array in variable y_pred_2\n",
+    "# Using .predict() method on X_test_vec with model_2 generate predictions"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "4137c79c",
+   "metadata": {},
+   "source": [
+    "# Evaluation Overview\n",
+    "Measuring model accuracy and selecting the best performing one to identify which model to use."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "c7115136",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### EVALUATE MODELS ###\n",
+    "\n",
+    "# TODO: Get tools to measure how well models predicted | Make scoring functions available for use\n",
+    "# Using import statement from sklearn.metrics get evaluation metric functions (like accuracy_score, precision_score, recall_score)\n",
+    "\n",
+    "# TODO: Measure how often the first model was correct | Store accuracy as float (0.0-1.0) in variable accuracy_1\n",
+    "# Using accuracy_score() on y_test and y_pred_1 calculate accuracy\n",
+    "\n",
+    "# TODO: Measure how often the second model was correct | Store accuracy as float in variable accuracy_2\n",
+    "# Using accuracy_score() on y_test and y_pred_2 calculate accuracy\n",
+    "\n",
+    "# TODO: Show both model accuracy scores for comparison | Returns None (just displays results)\n",
+    "# Using print() or display method show accuracy_1 and accuracy_2 together\n",
+    "\n",
+    "# TODO: Choose which model performed better for the gap analysis | Store chosen model in variable best_model\n",
+    "# Using if/else logic compare accuracy_1 and accuracy_2 and select the better one"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "ac5c12ab",
+   "metadata": {},
+   "source": [
+    "# Explainability Overview\n",
+    "Identifying which words and skills the model learned are most important to explain its decisions."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "34194f96",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### FIND IMPORTANT SKILLS ###\n",
+    "\n",
+    "# TODO: Get how strongly each word influences skill predictions | Store importance scores in variable feature_weights\n",
+    "# Using .coef_ or .feature_importances_ attribute access importance scores from best_model\n",
+    "\n",
+    "# TODO: Translate word numbers back to actual words | Store word names in variable feature_names\n",
+    "# Using .get_feature_names_out() method on vectorizer retrieve vocabulary\n",
+    "\n",
+    "# TODO: Pair each word with its importance score | Store paired data in variable skill_importance_df\n",
+    "# Using dataframe or dictionary creation match feature_names with their importance weights\n",
+    "\n",
+    "# TODO: Rank skills from most important to least important | Store sorted data in variable top_skills\n",
+    "# Using .sort_values() on skill_importance_df by importance column in descending order sort the data\n",
+    "\n",
+    "# TODO: View the top skills that matter most | Store preview in variable top_20_skills\n",
+    "# Using .head(20) method on top_skills display top 20 rows"
+   ]
+  },
+  {
+   "cell_type": "markdown",
+   "id": "54910a13",
+   "metadata": {},
+   "source": [
+    "# Resume Gap Analysis\n",
+    "Creating a system to compare resumes to job postings and calculating skill gaps to show candidates what they're missing."
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "359fffbe",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "### BUILD RESUME GAP ANALYZER ###\n",
+    "\n",
+    "# TODO: Create a system to compare any resume to any job posting | Store function definition in variable analyze_resume_gap\n",
+    "# Using def statement create function called analyze_resume_gap that accepts resume_text and job_description as parameters\n",
+    "\n",
+    "# TODO: Convert job posting text to same number format as training data | Store transformed text as sparse matrix in variable job_vec\n",
+    "# Using .transform() on job_description with vectorizer convert text (inside the function)\n",
+    "\n",
+    "# TODO: Determine which skill this job posting requires | Store prediction in variable predicted_job_skill\n",
+    "# Using .predict() on job_vec with best_model generate prediction (inside the function)\n",
+    "\n",
+    "# TODO: Extract keywords mentioned in the resume | Store words as set ({item1, item2, ...}) in variable resume_words\n",
+    "# Using split() and lowercase conversion on resume_text separate words (inside the function)\n",
+    "\n",
+    "# TODO: Extract keywords required by the job | Store words as set in variable job_words\n",
+    "# Using split() and lowercase conversion on job_description separate words (inside the function)\n",
+    "\n",
+    "# TODO: Find which job keywords are missing from the resume | Store missing words as set in variable missing_words\n",
+    "# Using set difference operator (job_words - resume_words) compare sets (inside the function)\n",
+    "\n",
+    "# TODO: Calculate penalty score for each missing skill based on importance | Store penalties as dictionary ({word: score, ...}) in variable skill_penalties\n",
+    "# Using lookup method search each word in skill_importance_df and extract scores (inside the function)\n",
+    "\n",
+    "# TODO: Create overall gap score from 0-100 | Store score as float in variable gap_score\n",
+    "# Using sum() and normalization divide total penalties by max possible penalties (inside the function)\n",
+    "\n",
+    "# TODO: Prepare final results with all gap information | Store complete report as dictionary in variable output_report\n",
+    "# Using dictionary creation combine gap_score, missing_words, skill_penalties, and predicted_job_skill (inside the function)\n",
+    "\n",
+    "# TODO: Return the gap analysis results to the user | Return output_report dictionary\n",
+    "# Using return statement send output_report from the analyze_resume_gap function"
+   ]
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mime
